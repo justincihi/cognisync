@@ -12,6 +12,8 @@ echo ""
 # Configuration
 BASE_URL="http://localhost:8080"
 TEST_FILES_DIR="/tmp/test-files"
+ADMIN_EMAIL="${ADMIN_EMAIL:-admin@thinksync.com}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-3942-granite-35}"
 
 # Colors for output
 RED='\033[0;31m'
@@ -63,7 +65,7 @@ print_info "Logging in as admin..."
 
 auth_response=$(curl -s -X POST "${BASE_URL}/api/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{"email":"admin","password":"3942-granite-35"}')
+  -d "{\"email\":\"${ADMIN_EMAIL}\",\"password\":\"${ADMIN_PASSWORD}\"}")
 
 TOKEN=$(echo "$auth_response" | python3 -c "import sys, json; print(json.load(sys.stdin).get('token', ''))" 2>/dev/null || echo "")
 
@@ -72,6 +74,7 @@ if [ -n "$TOKEN" ]; then
     echo "Token: ${TOKEN:0:40}..."
 else
     print_error "Authentication failed"
+    print_warning "Ensure ADMIN_EMAIL/ADMIN_PASSWORD match a seeded admin (default: admin@thinksync.com)."
     echo "$auth_response"
     exit 1
 fi
