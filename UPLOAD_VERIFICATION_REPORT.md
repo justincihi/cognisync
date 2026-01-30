@@ -53,7 +53,7 @@ Response with Results
 - **File Type Validation:** Server-side verification of extensions
 - **Size Limits:** 100MB maximum enforced
 - **Rate Limiting:** Session-based access control
-- **Secure Storage:** Files processed in memory, not permanently stored
+- **Secure Storage:** Files are persisted under `uploads/<user_id>/` for processing and retention
 
 ## 🧪 Test Results
 
@@ -265,7 +265,7 @@ const loginResponse = await fetch('/api/auth/login', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
     body: JSON.stringify({
-        email: 'admin',
+        email: 'admin@thinksync.com',
         password: '3942-granite-35'
     })
 });

@@ -12,8 +12,8 @@ import secrets
 import jwt
 import smtplib
 from datetime import datetime, timedelta
-from email.mime.text import MimeText
-from email.mime.multipart import MimeMultipart
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 from flask import request, jsonify, session
 from functools import wraps
 
@@ -421,7 +421,8 @@ class UserManager:
     
     def get_user_sessions(self, user_id):
         """Get user's therapy sessions"""
-        conn = sqlite3.connect('thinksync_fresh.db')
+        sessions_db_path = os.environ.get('COGNISYNC_DB_PATH', 'cognisync.db')
+        conn = sqlite3.connect(sessions_db_path)
         cursor = conn.cursor()
         
         cursor.execute('''
@@ -509,4 +510,3 @@ def require_active_user(f):
         return f(*args, **kwargs)
     
     return decorated_function
-
