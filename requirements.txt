@@ -1,9 +1,11 @@
-Flask==2.3.3
-Flask-CORS==4.0.0
-Werkzeug==2.3.7
-PyJWT==2.8.0
-
-
+Flask>=2.3,<4
+Flask-Cors>=4,<7
+Werkzeug>=2.3,<4
+PyJWT>=2.8,<3
+openai>=1.0,<3
+anthropic>=0.20,<1
+# Gemini File API client used for large recording transcription
+google-generativeai>=0.8,<1
 # Export functionality
-fpdf2==2.7.9
-python-docx==1.1.0
+fpdf2>=2.7,<3
+python-docx>=1.1,<2

@@ -39,7 +39,7 @@ CORS(app)
 # Configuration
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'cognisync-2024')
 app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', secrets.token_hex(32))
-app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024  # 500MB
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024 * 1024  # 2 GiB maximum uploaded recording
 
 # AI Processing Mode
 USE_REAL_AI = os.environ.get('USE_REAL_AI', 'false').lower() == 'true'
@@ -838,21 +838,14 @@ def create_session():
             uploaded_file = request.files.get('audioFile', request.files.get('audio_file'))
             if uploaded_file and uploaded_file.filename:
                 # Validate file type
-                allowed_extensions = {'.mp3', '.wav', '.m4a', '.mp4', '.webm', '.ogg'}
+                allowed_extensions = {'.mp3', '.wav', '.m4a', '.mp4', '.webm', '.ogg', '.mov', '.avi', '.mkv', '.flv'}
                 file_ext = os.path.splitext(uploaded_file.filename)[1].lower()
                 
                 if file_ext not in allowed_extensions:
                     return jsonify({'error': f'Unsupported file type: {file_ext}. Supported: {", ".join(allowed_extensions)}'}), 400
                 
-                # Validate file size
-                file_info = {
-                    'original_name': uploaded_file.filename,
-                    'size': len(uploaded_file.read()),
-                    'type': uploaded_file.content_type
-                }
-                uploaded_file.seek(0)  # Reset file pointer
-                
-                # SAVE FILE TO DISK
+                # Stream the multipart upload directly to disk. Do not call .read() here:
+                # a 2 GB recording must never be copied into application memory just to obtain its size.
                 file_info = save_uploaded_file(uploaded_file, user_id, session_id)
                 
                 if not file_info['success']:
@@ -891,7 +884,7 @@ def create_session():
                     result = {
                         'analysis': ai_results.get('analysis', ''),
                         'sentimentAnalysis': ai_results.get('sentiment_analysis', {}),
-                        'validationAnalysis': 'AI-powered analysis using OpenAI Whisper + GPT-4 + Claude',
+                        'validationAnalysis': 'AI-powered analysis using Gemini or OpenAI Whisper + GPT-4 + Claude',
                         'confidenceScore': ai_results.get('confidence_score', 0.95),
                         'patternAnalysis': ai_results.get('pattern_analysis', None)
                     }
@@ -920,18 +913,18 @@ def create_session():
             ''', (session_id, user_id, client_name, therapy_type, summary_format, transcript_note,
                   result['analysis'], json.dumps(result['sentimentAnalysis']), 
                   result['validationAnalysis'], result['confidenceScore'], 'completed',
-                  file_info.get('file_path') if 'file_info' in locals() else None,
-                  file_info.get('file_size') if 'file_info' in locals() else None,
-                  file_info.get('file_name') if 'file_info' in locals() else None))
+                  file_info.get('file_path') if file_info else None,
+                  file_info.get('file_size') if file_info else None,
+                  file_info.get('file_name') if file_info else None))
             conn.commit()
         
         return jsonify({
             'success': True,
             'sessionId': session_id,
             'message': 'Session processed successfully',
-            'uploadSuccess': 'file_info' in locals() and file_info.get('success', False),
-            'fileName': file_info.get('file_name') if 'file_info' in locals() else None,
-            'fileSize': file_info.get('file_size') if 'file_info' in locals() else None,
+            'uploadSuccess': file_info.get('success', False) if file_info else False,
+            'fileName': file_info.get('file_name') if file_info else None,
+            'fileSize': file_info.get('file_size') if file_info else None,
             **result
         })
         
